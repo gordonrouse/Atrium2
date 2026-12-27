@@ -1,4 +1,4 @@
-# AtriumV2: Apache with mod_rewrite. Pages and assets only; data, config and code libraries are never served.
+# Atrium2: Apache with mod_rewrite. Pages and assets only; data, config and code libraries are never served.
 DirectoryIndex index.php
 Options -Indexes
 RewriteEngine On

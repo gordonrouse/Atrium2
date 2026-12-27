@@ -9,7 +9,11 @@ $duty = (string) ($_GET['duty'] ?? '');
 if (!duty_valid($duty)) {
     redirect('index.php');
 }
-$view = check_view(atrium_today(), $duty);
+$date = (string) ($_GET['date'] ?? atrium_today());
+if (!checklist_date_allowed($date, $user)) {
+    redirect('index.php');
+}
+$view = check_view($date, $duty, $user);
 
 $body = '<div id="c-app" data-csrf="' . h(csrf_token()) . '" data-view="' . h(json_encode($view)) . '" data-me="' . h(first_name($user['name'])) . '">'
     . '<p class="c-error" id="c-error" role="alert" hidden></p>'
@@ -20,6 +24,6 @@ $body = '<div id="c-app" data-csrf="' . h(csrf_token()) . '" data-view="' . h(js
 
 render_page($view['dutyLabel'], $body, [
     'tab' => 'home',
-    'heading' => $duty === 'unlock' ? 'Unlocking' : 'Locking up',
+    'heading' => ($duty === 'unlock' ? 'Unlocking' : 'Locking up') . ($date === atrium_today() ? '' : ' · ' . nice_date($date)),
     'scripts' => '<script src="assets/check.js?v=' . ATRIUM_ASSET_V . '"></script>',
 ]);

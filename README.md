@@ -1,4 +1,4 @@
-# AtriumV2
+# Atrium2
 
 A mobile-first, slimmed-down Atrium: who unlocks and locks up the building, and a checklist on your phone to do it.
 

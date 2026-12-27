@@ -22,7 +22,10 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !csrf_ok()) {
 }
 
 $duty = post('duty');
-$date = atrium_today();
+$date = post('date', atrium_today());
+if (!checklist_date_allowed($date, $user)) {
+    api_reply(['ok' => false, 'error' => 'You can only do today\'s checklist.'], 422);
+}
 if (!duty_valid($duty)) {
     api_reply(['ok' => false, 'error' => 'Unknown checklist.'], 422);
 }
@@ -50,11 +53,18 @@ try {
             }
             run_finish((int) $run['id'], post('outcome'), post('note'), post('note_for'), $uid);
             break;
+        case 'reopen':
+            $run = run_for($date, $duty);
+            if (!is_coordinator($user) || $run === null || $run['completed_at'] === null) {
+                api_reply(['ok' => false, 'error' => 'Only co-ordinators can reopen a finished checklist.'], 403);
+            }
+            run_reopen((int) $run['id']);
+            break;
         default:
             api_reply(['ok' => false, 'error' => 'Unknown action.'], 422);
     }
 } catch (InvalidArgumentException $e) {
-    api_reply(['ok' => false, 'error' => $e->getMessage()] + check_view($date, $duty), 422);
+    api_reply(['ok' => false, 'error' => $e->getMessage()] + check_view($date, $duty, $user), 422);
 }
 
-api_reply(check_view($date, $duty));
+api_reply(check_view($date, $duty, $user));

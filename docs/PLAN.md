@@ -1,7 +1,7 @@
-# AtriumV2 — mobile-first slimmed-down Atrium
+# Atrium2 — mobile-first slimmed-down Atrium
 
 ## Context
-Atrium (`gordonrouse/atrium`) has grown into a large kiosk-centred system (483 files, encrypted `groups.dat`, text-file checklists, completions only in a text log, no multi-site). AtriumV2 is a fresh, small, phone-first app covering just three things to start:
+Atrium (`gordonrouse/atrium`) has grown into a large kiosk-centred system (483 files, encrypted `groups.dat`, text-file checklists, completions only in a text log, no multi-site). Atrium2 is a fresh, small, phone-first app covering just three things to start:
 1. **Rota** — who unlocks / locks up on which day (based on Atrium's rota + `rota_invite.php` signup UI).
 2. **Simple users** — Admin, Co-ordinator, Keyholder, each logging in with a personal link.
 3. **Mobile unlock / lock-up checklists** — styled after gather-centre's kids check-in (`kids/index.php`, `kids/leader.php`, `kids/kids.css`), with notes passed to the next keyholder, the co-ordinators, or everyone.
@@ -57,7 +57,7 @@ Deferred, but designed for: SMS reminders (Twilio), multi-site (own checklists/s
 - **Storage:** SQLite via PDO (`storage/atrium.sqlite`, outside web reach via `.htaccess`).
 - **Login:** personal link per user (`/l/<token>` → long-lived session cookie). Tokens stored hashed (pattern from `rota_invite_token_hash()` in `atrium/rota_invite_helpers.php`); admin can reissue/revoke.
 - **Roles:** `admin` (users, checklists, settings, rota), `coordinator` (rota editing, sees all notes/history), `keyholder` (own duties, sign up for gaps, do checklists).
-- **Repo:** `gordonrouse/AtriumV2`, private, branch `main`. (If this session can't create repos, user creates an empty one and I push to it.)
+- **Repo:** `gordonrouse/Atrium2`, private, branch `main`.
 
 ## Data model (SQLite)
 Two levels, both prepared for now: an **organisation** (paying customer) = its own SQLite file (`storage/orgs/<slug>.sqlite`; the pilot uses one, `kingschurch`), and **sites** (buildings) inside it. Every table gets `site_id INTEGER NOT NULL DEFAULT 1` so extra buildings and per-org files are later additions, not migrations. All DB access goes through one `db()` helper that picks the org file, so phase 9 only changes how the org is chosen.

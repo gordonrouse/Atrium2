@@ -36,6 +36,6 @@ ob_start();
       <input type="hidden" name="action" value="signout">
       <button class="a-btn secondary c-big">Sign out on this phone</button></form>
   </section>
-  <p class="c-small c-center">AtriumV2 <?= h(trim((string) @file_get_contents(__DIR__ . '/VERSION'))) ?></p>
+  <p class="c-small c-center">Atrium2 <?= h(trim((string) @file_get_contents(__DIR__ . '/VERSION'))) ?></p>
 <?php
 render_page('More', ob_get_clean(), ['tab' => 'more']);

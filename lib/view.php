@@ -4,7 +4,7 @@
 
 declare(strict_types=1);
 
-const ATRIUM_ASSET_V = '1';
+const ATRIUM_ASSET_V = '2';
 
 function h(?string $s): string
 {

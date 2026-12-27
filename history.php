@@ -23,7 +23,7 @@ foreach ($runs as $run):
     $state = $run['completed_at'] === null ? 'going' : ($run['outcome'] === 'done' ? 'done' : 'cant');
     ?>
       <article class="c-run is-<?= $state ?><?= $run['issues'] ? ' has-issues' : '' ?>">
-        <p class="c-run-head"><strong><?= h(ATRIUM_DUTIES[$run['duty']]) ?></strong>
+        <p class="c-run-head"><strong><?php if (checklist_date_allowed($run['date'], current_user())): ?><a href="check.php?duty=<?= h($run['duty']) ?>&amp;date=<?= h($run['date']) ?>"><?= h(ATRIUM_DUTIES[$run['duty']]) ?> ›</a><?php else: ?><?= h(ATRIUM_DUTIES[$run['duty']]) ?><?php endif; ?></strong>
           <span class="c-badge is-<?= $state ?>"><?= $state === 'going' ? 'Started ' . h(substr($run['started_at'], 11, 5)) : ($state === 'done' ? '✓ ' . h(substr($run['completed_at'], 11, 5)) : 'Couldn\'t · ' . h(substr($run['completed_at'], 11, 5))) ?></span></p>
         <p class="c-small">by <?= h($run['by_name'] ?? $run['started_name'] ?? 'someone') ?></p>
 <?php foreach ($run['issues'] as $issue): ?>

@@ -1,5 +1,5 @@
 /*
- * AtriumV2. Tokens from the Atrium design system (gather-centre/assets/atrium.css) and components
+ * Atrium2. Tokens from the Atrium design system (gather-centre/assets/atrium.css) and components
  * from Gather Kids' check-in (kids/kids.css): one centred column, cards, panels with a joined button.
  */
 
@@ -193,6 +193,10 @@ a.c-panel.is-todo .c-panel-btn { background: var(--a-accent); color: #fff; }
 .c-duty { display: grid; gap: 4px; }
 .c-edit > summary { cursor: pointer; font-size: .88rem; font-weight: 600; color: var(--a-accent); padding: 4px 2px; list-style: none; }
 .c-edit > summary::-webkit-details-marker { display: none; }
+.c-edit-link { float: right; text-decoration: none; }
+.c-fill { margin: 0; }
+.c-fill .c-big { margin: 0; }
+.c-run-head a { color: inherit; text-decoration: none; }
 .c-edit[open] { padding: 10px; border: 1px solid var(--a-border); border-radius: 10px; background: var(--a-surface-2); }
 
 /* Forms */

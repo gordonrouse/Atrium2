@@ -108,6 +108,48 @@ function rota_drop(string $date, string $duty, int $userId): bool
     return db_run('UPDATE rota SET user_id = NULL WHERE site_id = 1 AND date = ? AND duty = ? AND user_id = ?', [$date, $duty, $userId]) > 0;
 }
 
+// Co-ordinators: fill each open duty from the same day a week earlier (who, time and note).
+// Only gaps from today onwards are filled; nothing already assigned is changed. Returns how many were filled.
+function rota_fill_from_week_before(string $from, int $count): int
+{
+    $filled = 0;
+    $start = new DateTimeImmutable(max($from, atrium_today()), atrium_tz());
+    $end = (new DateTimeImmutable($from, atrium_tz()))->modify('+' . ($count - 1) . ' days');
+    for ($d = $start; $d <= $end; $d = $d->modify('+1 day')) {
+        $date = $d->format('Y-m-d');
+        foreach (array_keys(ATRIUM_DUTIES) as $duty) {
+            $slot = rota_slot($date, $duty);
+            if ($slot !== null && $slot['user_id'] !== null) {
+                continue;
+            }
+            $before = db_one('SELECT r.* FROM rota r JOIN users u ON u.id = r.user_id AND u.active = 1
+                              WHERE r.site_id = 1 AND r.date = ? AND r.duty = ?', [$d->modify('-7 days')->format('Y-m-d'), $duty]);
+            if ($before === null) {
+                continue;
+            }
+            rota_assign($date, $duty, (int) $before['user_id'], $before['time'], $slot['note'] ?? $before['note']);
+            $filled++;
+        }
+    }
+    return $filled;
+}
+
+// Which dates a person may open a checklist for: keyholders today (and yesterday until 6am), co-ordinators the last two weeks.
+function checklist_date_allowed(string $date, ?array $user): bool
+{
+    if (!date_valid($date) || $date > atrium_today()) {
+        return false;
+    }
+    if ($date === atrium_today()) {
+        return true;
+    }
+    // A late lock-up sent after midnight (e.g. from a phone that had no signal) still counts.
+    if ($date === atrium_now()->modify('-1 day')->format('Y-m-d') && (int) atrium_now()->format('G') < 6) {
+        return true;
+    }
+    return is_coordinator($user) && $date >= atrium_now()->modify('-14 days')->format('Y-m-d');
+}
+
 function user_upcoming(int $userId, int $limit = 5): array
 {
     return db_all("SELECT * FROM rota WHERE site_id = 1 AND user_id = ? AND date >= ?

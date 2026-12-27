@@ -34,6 +34,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     flash('You\'re off that duty. It\'s now showing as a gap.');
                 }
                 break;
+            case 'fill':
+                if (!$canEdit) {
+                    throw new InvalidArgumentException('Only co-ordinators can fill the rota.');
+                }
+                $n = rota_fill_from_week_before($from, 14);
+                flash($n === 0 ? 'Nothing to fill: no gaps here that were covered the week before.'
+                    : 'Filled ' . $n . ($n === 1 ? ' gap' : ' gaps') . ' from the week before. Check them over.');
+                redirect($back);
             case 'assign':
                 if (!$canEdit) {
                     throw new InvalidArgumentException('Only co-ordinators can change other people\'s duties.');
@@ -59,6 +67,12 @@ ob_start();
     <span><?= h($fromDate->format('j M')) ?> – <?= h($fromDate->modify('+13 days')->format('j M')) ?></span>
     <a class="a-btn secondary" href="rota.php?from=<?= $fromDate->modify('+14 days')->format('Y-m-d') ?>" aria-label="Later">›</a>
   </nav>
+<?php if ($canEdit && $fromDate->modify('+13 days')->format('Y-m-d') >= $today): ?>
+  <form method="post" class="c-fill" onsubmit="return confirm('Fill every gap from today on with whoever did that duty the week before? Nothing already on the rota changes.')"><?= csrf_field() ?>
+    <input type="hidden" name="action" value="fill">
+    <button class="a-btn secondary c-big">Fill gaps from the week before</button>
+  </form>
+<?php endif; ?>
 <?php if (!$days): ?>
   <section class="c-card"><p>No open days in these two weeks.<?= is_admin($user) ? ' Choose open days in <a href="settings.php">Settings</a>.' : '' ?></p></section>
 <?php endif; ?>
@@ -94,7 +108,7 @@ ob_start();
       </div>
 <?php if ($canEdit): ?>
       <details class="c-edit">
-        <summary>Change</summary>
+        <summary>Change<?php if (checklist_date_allowed($date, $user)): ?> <a class="c-edit-link" href="check.php?duty=<?= $duty ?>&amp;date=<?= h($date) ?>">Checklist ›</a><?php endif; ?></summary>
         <form method="post" class="c-form"><?= csrf_field() ?>
           <input type="hidden" name="action" value="assign"><input type="hidden" name="date" value="<?= h($date) ?>"><input type="hidden" name="duty" value="<?= $duty ?>">
           <label>Who

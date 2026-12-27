@@ -1,4 +1,4 @@
-/* AtriumV2 checklist screen.
+/* Atrium2 checklist screen.
  * Same model as Gather Kids' leaders' page: the server sends the whole view as JSON and we redraw.
  * Taps change the screen straight away and go into a queue kept on the phone, so a building with
  * no signal loses nothing: the queue is sent, in order, whenever there is a connection.
@@ -49,6 +49,7 @@
   function post(fields) {
     var body = new URLSearchParams(fields);
     body.set('duty', view.duty);
+    body.set('date', view.date);
     return fetch('api.php', {
       method: 'POST',
       credentials: 'same-origin',
@@ -69,6 +70,11 @@
       view.items.forEach(function (it) {
         if (String(it.id) === String(change.item)) { it.state = change.state; it.note = change.note || ''; }
       });
+    }
+    if (change.action === 'reopen' && view.run) {
+      view.run.finished = false;
+      local.note = view.run.note || '';
+      local.noteFor = view.run.noteFor || null;
     }
     if (change.action === 'finish') {
       view.run = view.run || { id: 0 };
@@ -259,6 +265,11 @@
       card.appendChild(el('p', 'c-small', 'Shown to ' + (names[r.noteFor] || 'the co-ordinators') + '.'));
     }
     if (queue.length) card.appendChild(el('p', 'c-small', 'Sending…'));
+    if (view.canReopen && !queue.length) {
+      card.appendChild(button('a-btn secondary c-big', 'Reopen to correct it', function () {
+        if (confirm('Reopen this checklist? Its note stops showing until it is finished again.')) enqueue({ action: 'reopen' });
+      }));
+    }
     var home = el('a', 'a-btn secondary c-big', 'Back home');
     home.href = 'index.php';
     card.appendChild(home);

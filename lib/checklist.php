@@ -158,8 +158,15 @@ function run_finish(int $runId, string $outcome, string $note, string $noteFor, 
     return run_get($runId);
 }
 
+// Co-ordinators: open a finished checklist again to correct it. Its note stays, ready to edit.
+function run_reopen(int $runId): void
+{
+    db_run('UPDATE runs SET completed_at = NULL, completed_by = NULL, outcome = NULL WHERE id = ?', [$runId]);
+    db_run('DELETE FROM note_reads WHERE run_id = ?', [$runId]);
+}
+
 // Everything the checklist screen needs, as plain data for JSON.
-function check_view(string $date, string $duty): array
+function check_view(string $date, string $duty, ?array $viewer = null): array
 {
     $slot = rota_slot($date, $duty);
     $run = run_for($date, $duty);
@@ -195,6 +202,8 @@ function check_view(string $date, string $duty): array
             'noteFor' => $run['note_for'],
         ] : null,
         'items' => $items,
+        'isToday' => $date === atrium_today(),
+        'canReopen' => is_coordinator($viewer),
     ];
 }
 
