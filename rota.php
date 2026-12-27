@@ -1,0 +1,121 @@
+<?php
+// Rota: two weeks of day cards. Keyholders sign up for gaps; co-ordinators assign anyone.
+
+declare(strict_types=1);
+require __DIR__ . '/lib/bootstrap.php';
+
+$user = require_user();
+$canEdit = is_coordinator($user);
+$uid = (int) $user['id'];
+
+// Two-week window starting on a Monday.
+$from = (string) ($_GET['from'] ?? '');
+if (!date_valid($from)) {
+    $from = rota_week_start(atrium_today());
+}
+$fromDate = new DateTimeImmutable($from, atrium_tz());
+$back = 'rota.php?from=' . $from;
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_require();
+    $date = post('date');
+    $duty = post('duty');
+    try {
+        switch (post('action')) {
+            case 'claim':
+                if (rota_claim($date, $duty, $uid)) {
+                    flash('Thanks! You\'re on ' . strtolower(ATRIUM_DUTIES[$duty]) . ', ' . nice_date($date) . '.');
+                } else {
+                    flash('Sorry, someone else just took that one.', 'error');
+                }
+                break;
+            case 'drop':
+                if (rota_drop($date, $duty, $uid)) {
+                    flash('You\'re off that duty. It\'s now showing as a gap.');
+                }
+                break;
+            case 'assign':
+                if (!$canEdit) {
+                    throw new InvalidArgumentException('Only co-ordinators can change other people\'s duties.');
+                }
+                $who = post('user') === '' ? null : (int) post('user');
+                rota_assign($date, $duty, $who, time_clean(post('time')), post('note'));
+                flash('Saved.');
+                break;
+        }
+    } catch (InvalidArgumentException $e) {
+        flash($e->getMessage(), 'error');
+    }
+    redirect($back . '#d-' . $date);
+}
+
+$days = rota_range($from, 14);
+$people = $canEdit ? users_all(true) : [];
+$today = atrium_today();
+ob_start();
+?>
+  <nav class="c-weeknav">
+    <a class="a-btn secondary" href="rota.php?from=<?= $fromDate->modify('-14 days')->format('Y-m-d') ?>" aria-label="Earlier">‹</a>
+    <span><?= h($fromDate->format('j M')) ?> – <?= h($fromDate->modify('+13 days')->format('j M')) ?></span>
+    <a class="a-btn secondary" href="rota.php?from=<?= $fromDate->modify('+14 days')->format('Y-m-d') ?>" aria-label="Later">›</a>
+  </nav>
+<?php if (!$days): ?>
+  <section class="c-card"><p>No open days in these two weeks.<?= is_admin($user) ? ' Choose open days in <a href="settings.php">Settings</a>.' : '' ?></p></section>
+<?php endif; ?>
+<?php foreach ($days as $date => $slots):
+    $d = new DateTimeImmutable($date, atrium_tz());
+    $past = $date < $today;
+    ?>
+  <section class="c-card c-day<?= $date === $today ? ' is-today' : '' ?><?= $past ? ' is-past' : '' ?>" id="d-<?= h($date) ?>">
+    <div class="c-day-head">
+      <span class="c-date-tile"><b><?= h($d->format('j')) ?></b><?= h($d->format('D')) ?></span>
+      <h2><?= h($date === $today ? 'Today' : $d->format('l')) ?> <span class="c-small"><?= h($d->format('j F')) ?></span></h2>
+    </div>
+<?php foreach (ATRIUM_DUTIES as $duty => $label):
+        $slot = $slots[$duty];
+        $mine = $slot && (int) $slot['user_id'] === $uid;
+        $gap = !$slot || $slot['user_id'] === null;
+        ?>
+    <div class="c-duty">
+      <div class="c-panel<?= $mine ? ' is-mine' : '' ?><?= $gap ? ' is-gap' : '' ?>">
+        <span class="c-panel-name"><span><?= h($label) ?> <span class="c-time"><?= h(duty_time($slot, $duty)) ?></span>
+          <span class="c-sub"><?= $gap ? 'Nobody yet' : ($mine ? 'You' : h($slot['user_name'])) ?><?= $slot && $slot['note'] !== '' ? ' · ' . h($slot['note']) : '' ?></span></span></span>
+<?php if (!$past && $gap): ?>
+        <form method="post" class="c-panel-form"><?= csrf_field() ?>
+          <input type="hidden" name="action" value="claim"><input type="hidden" name="date" value="<?= h($date) ?>"><input type="hidden" name="duty" value="<?= $duty ?>">
+          <button class="c-panel-btn">Sign up</button></form>
+<?php elseif (!$past && $mine): ?>
+        <form method="post" class="c-panel-form" onsubmit="return confirm('Give this duty back? It will show as a gap for others to take.')"><?= csrf_field() ?>
+          <input type="hidden" name="action" value="drop"><input type="hidden" name="date" value="<?= h($date) ?>"><input type="hidden" name="duty" value="<?= $duty ?>">
+          <button class="c-panel-btn c-btn-quiet">Can't do it</button></form>
+<?php elseif (!$gap && $slot['user_phone'] !== '' && !$mine): ?>
+        <a class="c-panel-btn c-btn-quiet" href="tel:<?= h(preg_replace('/\s+/', '', $slot['user_phone'])) ?>">Call</a>
+<?php endif; ?>
+      </div>
+<?php if ($canEdit): ?>
+      <details class="c-edit">
+        <summary>Change</summary>
+        <form method="post" class="c-form"><?= csrf_field() ?>
+          <input type="hidden" name="action" value="assign"><input type="hidden" name="date" value="<?= h($date) ?>"><input type="hidden" name="duty" value="<?= $duty ?>">
+          <label>Who
+            <select name="user">
+              <option value="">Nobody (leave as a gap)</option>
+<?php foreach ($people as $p): ?>
+              <option value="<?= (int) $p['id'] ?>"<?= $slot && (int) $slot['user_id'] === (int) $p['id'] ? ' selected' : '' ?>><?= h($p['name']) ?></option>
+<?php endforeach; ?>
+            </select></label>
+          <div class="c-row">
+            <label>Time <input type="time" name="time" value="<?= h($slot['time'] ?? '') ?>" placeholder="<?= h(setting($duty . '_time')) ?>"></label>
+            <label>Note <input type="text" name="note" maxlength="200" value="<?= h($slot['note'] ?? '') ?>" placeholder="e.g. Party in main hall"></label>
+          </div>
+          <p class="c-small">Leave the time blank to use the usual <?= h(setting($duty . '_time')) ?>.</p>
+          <button class="a-btn">Save</button>
+        </form>
+      </details>
+<?php endif; ?>
+    </div>
+<?php endforeach; ?>
+  </section>
+<?php endforeach; ?>
+<?php
+render_page('Rota', ob_get_clean(), ['tab' => 'rota']);

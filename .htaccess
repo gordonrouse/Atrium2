@@ -1,0 +1,19 @@
+# AtriumV2: Apache with mod_rewrite. Pages and assets only; data, config and code libraries are never served.
+DirectoryIndex index.php
+Options -Indexes
+RewriteEngine On
+
+# Personal links: /l/<token> → l.php?t=<token>
+RewriteRule ^l/([a-fA-F0-9]{32})/?$ l.php?t=$1 [L,QSA]
+
+# Never serve these
+RewriteRule ^(lib|storage|tests|bin)(/|$) - [F,L]
+<FilesMatch "(^\.|\.(sqlite|sqlite-wal|sqlite-shm|lock|log|md|json|txt|sh)$|^config(\.example)?\.php$|^VERSION$|^router\.php$)">
+    Require all denied
+</FilesMatch>
+<Files "manifest.webmanifest">
+    Require all granted
+</Files>
+<IfModule mod_mime.c>
+    AddType application/manifest+json .webmanifest
+</IfModule>
