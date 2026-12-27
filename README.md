@@ -67,6 +67,7 @@ The tests are plain PHP with a tiny `check()` helper, each run against a fresh i
 | Reminders, nudges, escalations | `lib/duties.php`, `cron.php` |
 | Problem log and photos | `lib/issues.php`, `lib/photos.php`, `issues.php`, `issue.php`, `photo.php` |
 | Swaps | `lib/swaps.php` |
+| User guide | `help.php` (in the app, under More), `docs/GUIDE.md` |
 
 **Personal links**
 - Only a SHA-256 hash of each link is stored.

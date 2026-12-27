@@ -19,5 +19,5 @@ if ($old !== '') {
     session_end($old);
 }
 auth_set_cookie(session_start_for((int) $user['id'], (string) ($_SERVER['HTTP_USER_AGENT'] ?? '')));
-flash('Welcome, ' . first_name($user['name']) . '. This phone will stay signed in.');
+flash('Welcome, ' . first_name($user['name']) . '. This phone will stay signed in. New here? See More › How it works.');
 redirect('index.php');

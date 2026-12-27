@@ -26,6 +26,7 @@ ob_start();
     <p class="c-lead"><?= h($user['name']) ?></p>
     <p class="c-small"><?= h(role_label($user['role'])) ?> · <?= h(setting('org_name')) ?></p>
   </section>
+  <a class="c-panel" href="help.php"><span class="c-panel-name">How it works</span><span class="c-panel-btn c-btn-quiet">›</span></a>
 <?php if (is_admin($user)): ?>
   <section class="c-card">
     <h2>Admin</h2>
