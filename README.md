@@ -7,6 +7,14 @@ A mobile-first, slimmed-down Atrium: who unlocks and locks up the building, and 
 - **Checklists**: separate unlock and lock-up lists. Tap an item once for **✓ Done**, again for **⚠ Issue** (with a note), and again to clear. Ticks are saved as you go and queued on the phone when there's no signal.
 - **Handover notes**: when you finish, or tap **I can't unlock** / **I can't lock up**, you can leave a note for the **next keyholder**, the **co-ordinators** or **everyone**. It shows on their home screen until they tap **Got it**.
 
+- **Reminders and alerts**:
+  - The evening before (18:00 by default), whoever is on duty gets a reminder, and co-ordinators are told about any gaps.
+  - If a duty isn't ticked off, the keyholder is asked after 15 minutes and the co-ordinators are told after 30. They then hear again when it's done.
+  - **I can't** alerts the co-ordinators straight away.
+  - Messages go to phones (web push; on an iPhone, Atrium must be added to the Home Screen first) and by email. Each person can switch email off on the **More** page.
+  - Alerts also stay on the home screen until someone taps **Got it**.
+- **Corrections**: co-ordinators can open any checklist from the last two weeks, from the rota or history, to record one that was missed or to reopen and correct one. **Fill gaps from the week before** repeats last week's rota into the gaps.
+
 The look is borrowed from Gather Kids' check-in in gather-centre: the same design tokens, cards and panels with a joined button. It is plain PHP with SQLite, with no framework and no build step.
 
 ## Setup
@@ -18,7 +26,14 @@ The look is borrowed from Gather Kids' check-in in gather-centre: the same desig
    ```
    php bin/create_admin.php "Your Name" "Your Building"
    ```
-5. Open the link on your phone, then go to **More → People and links** to add everyone else. Each new person's link is shown once, with **Share…**, **Copy** and **Text it** buttons.
+5. For reminders and alerts:
+   - **Email:** set `mail_from` in `config.php`. It uses PHP's `mail()`.
+   - **Checks:** they run every few minutes while people use the site. For reliable alerts at quiet times, add a cron job and set `cron_only` to `true`:
+     ```
+     */5 * * * * php /path/to/atrium/cron.php
+     ```
+     Or call `https://your-site/cron.php?key=<cron_key>` from a web cron service.
+6. Open the link on your phone, then go to **More → People and links** to add everyone else. Each new person's link is shown once, with **Share…**, **Copy** and **Text it** buttons.
 
 **Local testing:** `php -S localhost:8080 router.php`
 
@@ -39,6 +54,8 @@ The tests are plain PHP with a tiny `check()` helper, each run against a fresh i
 | Rota, sign-up and "next duty" | `lib/rota.php` |
 | Checklists, runs, notes, history | `lib/checklist.php` |
 | Checklist screen (offline queue) | `check.php`, `api.php`, `assets/check.js` |
+| Notifications (push, email) | `lib/notify.php`, `notify.php`, `push.php`, `sw.js`, `assets/push.js` |
+| Reminders, nudges, escalations | `lib/duties.php`, `cron.php` |
 
 **Personal links**
 - Only a SHA-256 hash of each link is stored.
@@ -57,4 +74,4 @@ The tests are plain PHP with a tiny `check()` helper, each run against a fresh i
 
 ## Roadmap
 
-See [docs/PLAN.md](docs/PLAN.md) for the full plan and the comparison with Atrium. Next: reminders and missed-duty escalation, then tracked issues and swaps, multi-tenant sign-up, and billing.
+See [docs/PLAN.md](docs/PLAN.md) for the full plan and the comparison with Atrium. Next: tracked issues and swaps, then multi-tenant sign-up and billing, then SMS.

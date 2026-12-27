@@ -18,14 +18,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (post('action') === 'dismiss') {
         note_dismiss((int) post('run'), (int) $user['id']);
     }
+    if (post('action') === 'seen') {
+        alert_seen((int) post('id'), (int) $user['id']);
+    }
     redirect('index.php');
 }
 
 $today = atrium_today();
 ob_start();
 
+// Alerts and nudges (a "couldn't" alert is left out when its handover note is shown below)
+$notes = notes_for_user($user);
+$noteRuns = array_map(fn($n) => 'run:' . $n['id'] . ':', $notes);
+foreach (alerts_for_user((int) $user['id']) as $alert) {
+    foreach ($noteRuns as $prefix) {
+        if (str_starts_with($alert['key'], $prefix)) {
+            continue 2;
+        }
+    }
+    ?>
+  <section class="c-card c-alert<?= $alert['kind'] === 'nudge' ? ' is-nudge' : '' ?>">
+    <a class="c-alert-main" href="<?= h($alert['url']) ?>">
+      <strong><?= h($alert['title']) ?></strong>
+      <?php if ($alert['body'] !== ''): ?><span><?= h($alert['body']) ?></span><?php endif; ?>
+    </a>
+    <div class="c-handover-foot">
+      <span class="c-small"><?= h(nice_date(substr($alert['created_at'], 0, 10))) ?> at <?= h(substr($alert['created_at'], 11, 5)) ?></span>
+      <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="seen"><input type="hidden" name="id" value="<?= (int) $alert['id'] ?>">
+        <button class="a-btn secondary c-btn-sm">Got it</button></form>
+    </div>
+  </section>
+    <?php
+}
+
 // Handover notes
-foreach (notes_for_user($user) as $note) {
+foreach ($notes as $note) {
     $who = $note['note_for'] === 'next' ? 'for you as next keyholder' : ($note['note_for'] === 'all' ? 'for everyone' : 'for co-ordinators');
     $issues = db_all("SELECT label_snapshot, issue_note FROM run_items WHERE run_id = ? AND state = 'issue'", [$note['id']]);
     ?>

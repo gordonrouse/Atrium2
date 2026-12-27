@@ -52,6 +52,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
 body.a-page {
     margin: 0; min-height: 100vh; min-height: 100dvh;
@@ -181,6 +182,18 @@ a.c-panel.is-todo .c-panel-btn { background: var(--a-accent); color: #fff; }
     border-radius: 10px; background: var(--a-accent-tint); color: var(--a-accent-ink); font-size: .75rem; font-weight: 600; text-transform: uppercase;
 }
 .c-date-tile b { font-size: 1.25rem; line-height: 1.1; }
+
+/* Alerts */
+.c-alert { border-left: 4px solid var(--a-bad); }
+.c-alert.is-nudge { border-left-color: var(--a-warn); }
+.c-alert-main { display: grid; gap: 4px; color: inherit; text-decoration: none; }
+.c-alert-main strong { font-size: 1.05rem; }
+.c-push-state { font-weight: 600; margin: 8px 0; }
+.c-email-pref { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--a-border); }
+.c-form-head { margin: 10px 0 0; font-size: 1.05rem; }
+.c-unit { display: flex !important; align-items: center; gap: 6px; font-weight: 400; }
+.c-unit input { width: 6em !important; }
+code { font-size: .9em; background: var(--a-surface-2); padding: 1px 4px; border-radius: 4px; }
 
 /* Rota */
 .c-weeknav { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 600; }

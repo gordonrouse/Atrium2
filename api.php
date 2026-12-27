@@ -51,7 +51,8 @@ try {
             if ($run === null) {
                 $run = run_start($date, $duty, $uid);
             }
-            run_finish((int) $run['id'], post('outcome'), post('note'), post('note_for'), $uid);
+            $run = run_finish((int) $run['id'], post('outcome'), post('note'), post('note_for'), $uid);
+            notify_run_finished($run);
             break;
         case 'reopen':
             $run = run_for($date, $duty);

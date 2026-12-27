@@ -9,6 +9,8 @@ require_once __DIR__ . '/csrf.php';
 require_once __DIR__ . '/rota.php';
 require_once __DIR__ . '/checklist.php';
 require_once __DIR__ . '/view.php';
+require_once __DIR__ . '/notify.php';
+require_once __DIR__ . '/duties.php';
 
 date_default_timezone_set((string) atrium_config()['timezone']);
 
@@ -18,6 +20,20 @@ if (PHP_SAPI !== 'cli') {
     header('X-Robots-Tag: noindex');
     header('X-Content-Type-Options: nosniff');
     header('X-Frame-Options: DENY');
+
+    // Without a real cron job, page visits run the duty watcher (at most every few minutes, after the page is sent).
+    if (empty(atrium_config()['cron_only']) && !isset($GLOBALS['atrium_test_pdo'])) {
+        register_shutdown_function(static function (): void {
+            if (function_exists('fastcgi_finish_request')) {
+                fastcgi_finish_request();
+            }
+            try {
+                duty_watch_tick();
+            } catch (Throwable $e) {
+                error_log('Atrium duty watcher: ' . $e->getMessage());
+            }
+        });
+    }
 }
 
 function post(string $key, string $default = ''): string

@@ -90,6 +90,38 @@ const ATRIUM_SCHEMA = [
             PRIMARY KEY (run_id, user_id)
         )',
     ],
+    // Version 2: reminders and alerts.
+    2 => [
+        'ALTER TABLE users ADD COLUMN notify_email INTEGER NOT NULL DEFAULT 1',
+        "CREATE TABLE notifications (
+            id INTEGER PRIMARY KEY,
+            site_id INTEGER NOT NULL DEFAULT 1,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            key TEXT NOT NULL,
+            kind TEXT NOT NULL CHECK (kind IN ('reminder','nudge','alert','note','test')),
+            title TEXT NOT NULL,
+            body TEXT NOT NULL DEFAULT '',
+            url TEXT NOT NULL DEFAULT 'index.php',
+            created_at TEXT NOT NULL,
+            pushed_at TEXT,
+            push_fetched_at TEXT,
+            emailed_at TEXT,
+            seen_at TEXT,
+            UNIQUE (user_id, key)
+        )",
+        'CREATE INDEX notifications_user ON notifications(user_id, created_at)',
+        'CREATE TABLE push_subs (
+            id INTEGER PRIMARY KEY,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            endpoint TEXT NOT NULL UNIQUE,
+            p256dh TEXT NOT NULL,
+            auth TEXT NOT NULL,
+            user_agent TEXT NOT NULL DEFAULT \'\',
+            created_at TEXT NOT NULL,
+            last_ok TEXT,
+            failures INTEGER NOT NULL DEFAULT 0
+        )',
+    ],
 ];
 
 // Starter checklists. Lock-up items are the ones Atrium uses today.
@@ -262,6 +294,11 @@ const ATRIUM_SETTING_DEFAULTS = [
     'open_days' => '0,1,2,3,4,5,6',   // 0 = Sunday … 6 = Saturday (PHP 'w')
     'unlock_time' => '09:00',
     'lockup_time' => '21:00',
+    'reminders_on' => '1',
+    'reminder_time' => '18:00',    // day-before reminder
+    'alerts_on' => '1',
+    'nudge_minutes' => '15',       // after the due time, ask the keyholder
+    'escalate_minutes' => '30',    // after the due time, tell the co-ordinators
 ];
 
 function setting(string $key): string
