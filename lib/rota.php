@@ -86,6 +86,9 @@ function rota_assign(string $date, string $duty, ?int $userId, ?string $time, st
     db_run('INSERT INTO rota (site_id, date, duty, user_id, time, note) VALUES (1, ?, ?, ?, ?, ?)
             ON CONFLICT (site_id, date, duty) DO UPDATE SET user_id = excluded.user_id, time = excluded.time, note = excluded.note',
         [$date, $duty, $userId, $time, $note]);
+    if ($userId !== null) {
+        swap_mark_covered($date, $duty, $userId);
+    }
 }
 
 // Keyholders: take an open duty. First to tap wins; returns false if someone got there first.
@@ -94,9 +97,13 @@ function rota_claim(string $date, string $duty, int $userId): bool
     if (!date_valid($date) || !duty_valid($duty) || $date < atrium_today()) {
         return false;
     }
-    return db_run('INSERT INTO rota (site_id, date, duty, user_id) VALUES (1, ?, ?, ?)
+    $won = db_run('INSERT INTO rota (site_id, date, duty, user_id) VALUES (1, ?, ?, ?)
                    ON CONFLICT (site_id, date, duty) DO UPDATE SET user_id = excluded.user_id WHERE rota.user_id IS NULL',
         [$date, $duty, $userId]) > 0;
+    if ($won) {
+        swap_mark_covered($date, $duty, $userId);
+    }
+    return $won;
 }
 
 // Keyholders: give a duty back (today or later only).

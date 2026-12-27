@@ -198,6 +198,7 @@
           enqueue({ action: 'tick', item: it.id, state: 'issue', note: note.value });
         });
         row.appendChild(note);
+        if (it.reported) row.appendChild(el('p', 'c-small c-known', it.reported));
       }
       list.appendChild(row);
     });

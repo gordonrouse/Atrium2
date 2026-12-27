@@ -122,6 +122,43 @@ const ATRIUM_SCHEMA = [
             failures INTEGER NOT NULL DEFAULT 0
         )',
     ],
+    // Version 3: problem log and swaps.
+    3 => [
+        "CREATE TABLE issues (
+            id INTEGER PRIMARY KEY,
+            site_id INTEGER NOT NULL DEFAULT 1,
+            title TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','resolved')),
+            owner_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            raised_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            raised_at TEXT NOT NULL,
+            run_id INTEGER REFERENCES runs(id) ON DELETE SET NULL,
+            item_id INTEGER,
+            resolved_at TEXT
+        )",
+        'CREATE INDEX issues_status ON issues(site_id, status)',
+        "CREATE TABLE issue_updates (
+            id INTEGER PRIMARY KEY,
+            issue_id INTEGER NOT NULL REFERENCES issues(id) ON DELETE CASCADE,
+            user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            at TEXT NOT NULL,
+            kind TEXT NOT NULL CHECK (kind IN ('raised','note','seen_again','taken','assigned','resolved','reopened')),
+            text TEXT NOT NULL DEFAULT '',
+            photo TEXT
+        )",
+        "CREATE TABLE swap_requests (
+            id INTEGER PRIMARY KEY,
+            site_id INTEGER NOT NULL DEFAULT 1,
+            date TEXT NOT NULL,
+            duty TEXT NOT NULL CHECK (duty IN ('unlock','lockup')),
+            from_user INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            reason TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            covered_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            covered_at TEXT
+        )",
+        'CREATE INDEX swaps_day ON swap_requests(site_id, date, duty)',
+    ],
 ];
 
 // Starter checklists. Lock-up items are the ones Atrium uses today.

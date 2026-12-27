@@ -13,6 +13,15 @@ A mobile-first, slimmed-down Atrium: who unlocks and locks up the building, and 
   - **I can't** alerts the co-ordinators straight away.
   - Messages go to phones (web push; on an iPhone, Atrium must be added to the Home Screen first) and by email. Each person can switch email off on the **More** page.
   - Alerts also stay on the home screen until someone taps **Got it**.
+- **Problems**:
+  - Problems are logged automatically: every item ticked **⚠ Issue**, and every "I can't", goes on the log. Anyone can also **Report a problem** with a photo.
+  - If the same item is flagged again while its problem is still open, it's added to that problem instead of starting a new one. The checklist tells the next keyholder it's already reported.
+  - Each problem has a timeline. Someone taps **I'll deal with it**, or a co-ordinator asks someone, and it's marked **sorted** with a note of what was done.
+  - Photos are shrunk to 1600px, location data is removed, and they're shown only to signed-in people.
+- **Swaps**:
+  - **Can't do it** (with an optional reason) takes you off the duty and asks everyone else, both by message and on their home screen ("Can you help?").
+  - The first to tap **I'll do it** takes it, and you're told who's covering.
+  - Duties more than three weeks away just become gaps.
 - **Corrections**: co-ordinators can open any checklist from the last two weeks, from the rota or history, to record one that was missed or to reopen and correct one. **Fill gaps from the week before** repeats last week's rota into the gaps.
 
 The look is borrowed from Gather Kids' check-in in gather-centre: the same design tokens, cards and panels with a joined button. It is plain PHP with SQLite, with no framework and no build step.
@@ -56,6 +65,8 @@ The tests are plain PHP with a tiny `check()` helper, each run against a fresh i
 | Checklist screen (offline queue) | `check.php`, `api.php`, `assets/check.js` |
 | Notifications (push, email) | `lib/notify.php`, `notify.php`, `push.php`, `sw.js`, `assets/push.js` |
 | Reminders, nudges, escalations | `lib/duties.php`, `cron.php` |
+| Problem log and photos | `lib/issues.php`, `lib/photos.php`, `issues.php`, `issue.php`, `photo.php` |
+| Swaps | `lib/swaps.php` |
 
 **Personal links**
 - Only a SHA-256 hash of each link is stored.
@@ -74,4 +85,4 @@ The tests are plain PHP with a tiny `check()` helper, each run against a fresh i
 
 ## Roadmap
 
-See [docs/PLAN.md](docs/PLAN.md) for the full plan and the comparison with Atrium. Next: tracked issues and swaps, then multi-tenant sign-up and billing, then SMS.
+See [docs/PLAN.md](docs/PLAN.md) for the full plan and the comparison with Atrium. Next: multi-tenant sign-up and onboarding, then billing and legal, then SMS.

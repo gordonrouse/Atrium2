@@ -11,6 +11,9 @@ require_once __DIR__ . '/checklist.php';
 require_once __DIR__ . '/view.php';
 require_once __DIR__ . '/notify.php';
 require_once __DIR__ . '/duties.php';
+require_once __DIR__ . '/photos.php';
+require_once __DIR__ . '/issues.php';
+require_once __DIR__ . '/swaps.php';
 
 date_default_timezone_set((string) atrium_config()['timezone']);
 

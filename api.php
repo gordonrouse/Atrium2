@@ -52,6 +52,7 @@ try {
                 $run = run_start($date, $duty, $uid);
             }
             $run = run_finish((int) $run['id'], post('outcome'), post('note'), post('note_for'), $uid);
+            issues_from_run($run);
             notify_run_finished($run);
             break;
         case 'reopen':

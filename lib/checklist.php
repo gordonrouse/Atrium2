@@ -174,7 +174,9 @@ function check_view(string $date, string $duty, ?array $viewer = null): array
     $items = [];
     foreach (checklist_items($duty) as $item) {
         $t = $ticks[(int) $item['id']] ?? null;
+        $known = open_issue_for_item((int) $item['id']);
         $items[] = [
+            'reported' => $known ? 'Already reported ' . lcfirst_day(nice_date(substr($known['raised_at'], 0, 10))) . ' and not sorted yet. Add anything new.' : null,
             'id' => (int) $item['id'],
             'label' => $item['label'],
             'state' => $t['state'] ?? 'todo',

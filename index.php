@@ -72,6 +72,26 @@ foreach ($notes as $note) {
     <?php
 }
 
+// Can you help? Duties someone can't do, waiting for cover
+$asks = array_values(array_filter(swaps_open(), fn($r) => (int) $r['from_user'] !== (int) $user['id']));
+if ($asks): ?>
+  <section class="c-card c-help">
+    <h2>Can you help?</h2>
+    <div class="c-list">
+<?php foreach (array_slice($asks, 0, 4) as $ask): $slot = rota_slot($ask['date'], $ask['duty']); ?>
+      <div class="c-panel is-cover">
+        <span class="c-panel-name"><span><?= h(ATRIUM_DUTIES[$ask['duty']]) ?> <span class="c-time"><?= h(nice_date($ask['date'])) ?> · <?= h(duty_time($slot, $ask['duty'])) ?></span>
+          <span class="c-sub"><?= h(first_name((string) $ask['from_name'])) ?> can't make it<?= $ask['reason'] !== '' ? ': ' . h($ask['reason']) : '' ?></span></span></span>
+        <form method="post" action="rota.php" class="c-panel-form"><?= csrf_field() ?>
+          <input type="hidden" name="action" value="claim"><input type="hidden" name="return" value="index">
+          <input type="hidden" name="date" value="<?= h($ask['date']) ?>"><input type="hidden" name="duty" value="<?= h($ask['duty']) ?>">
+          <button class="c-panel-btn">I'll do it</button></form>
+      </div>
+<?php endforeach; ?>
+    </div>
+  </section>
+<?php endif;
+
 // Today
 ?>
   <section class="c-card">
@@ -121,5 +141,16 @@ $upcoming = user_upcoming((int) $user['id'], 4);
     <a class="c-link" href="rota.php">See the whole rota ›</a>
 <?php endif; ?>
   </section>
+<?php
+// Problems
+$openIssues = issues_open_count();
+if (is_coordinator($user) && $openIssues > 0):
+    $unowned = (int) db_one("SELECT COUNT(*) AS n FROM issues WHERE site_id = 1 AND status = 'open' AND owner_id IS NULL")['n']; ?>
+  <a class="c-card c-issue-sum" href="issues.php">
+    <strong><?= $openIssues ?> open <?= $openIssues === 1 ? 'problem' : 'problems' ?></strong>
+    <span class="c-small"><?= $unowned ? $unowned . ' with nobody dealing with ' . ($unowned === 1 ? 'it' : 'them') : 'All being dealt with' ?> ›</span>
+  </a>
+<?php endif; ?>
+  <p class="c-center"><a class="c-link" href="issues.php?report=1">Report a problem</a></p>
 <?php
 render_page('Home', ob_get_clean(), ['tab' => 'home', 'heading' => 'Hello, ' . first_name($user['name'])]);

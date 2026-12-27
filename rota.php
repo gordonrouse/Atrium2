@@ -30,8 +30,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 break;
             case 'drop':
-                if (rota_drop($date, $duty, $uid)) {
-                    flash('You\'re off that duty. It\'s now showing as a gap.');
+                if (swap_request($date, $duty, $uid, post('reason')) !== null) {
+                    flash($date <= atrium_now()->modify('+' . ATRIUM_SWAP_ASK_DAYS . ' days')->format('Y-m-d')
+                        ? 'Done. Everyone has been asked to cover; we\'ll tell you who does.'
+                        : 'You\'re off that duty. It\'s now a gap for the co-ordinators to fill.');
                 }
                 break;
             case 'fill':
@@ -54,7 +56,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } catch (InvalidArgumentException $e) {
         flash($e->getMessage(), 'error');
     }
-    redirect($back . '#d-' . $date);
+    redirect(post('return') === 'index' ? 'index.php' : $back . '#d-' . $date);
+}
+
+// "Can't do it": confirm, with an optional reason, before asking for cover.
+$cant = null;
+if (preg_match('/^(\d{4}-\d{2}-\d{2}):(unlock|lockup)$/', (string) ($_GET['cant'] ?? ''), $m)) {
+    $s = rota_slot($m[1], $m[2]);
+    if ($s && (int) $s['user_id'] === $uid && $m[1] >= atrium_today()) {
+        $cant = ['date' => $m[1], 'duty' => $m[2], 'slot' => $s];
+    }
 }
 
 $days = rota_range($from, 14);
@@ -67,6 +78,18 @@ ob_start();
     <span><?= h($fromDate->format('j M')) ?> – <?= h($fromDate->modify('+13 days')->format('j M')) ?></span>
     <a class="a-btn secondary" href="rota.php?from=<?= $fromDate->modify('+14 days')->format('Y-m-d') ?>" aria-label="Later">›</a>
   </nav>
+<?php if ($cant): ?>
+  <section class="c-card c-form c-cant-card">
+    <h2>Can't do <?= h(strtolower(ATRIUM_DUTIES[$cant['duty']])) ?>, <?= h(nice_date($cant['date'])) ?>?</h2>
+    <p class="c-small">We'll take you off and ask everyone else to cover. You'll hear who does.</p>
+    <form method="post" class="c-form"><?= csrf_field() ?>
+      <input type="hidden" name="action" value="drop"><input type="hidden" name="date" value="<?= h($cant['date']) ?>"><input type="hidden" name="duty" value="<?= h($cant['duty']) ?>">
+      <label>Anything to add? <input name="reason" maxlength="300" placeholder="e.g. Away that weekend (optional)"></label>
+      <button class="a-btn c-big">Ask for cover</button>
+      <a class="a-btn secondary c-big" href="<?= h($back) ?>#d-<?= h($cant['date']) ?>">Keep it</a>
+    </form>
+  </section>
+<?php endif; ?>
 <?php if ($canEdit && $fromDate->modify('+13 days')->format('Y-m-d') >= $today): ?>
   <form method="post" class="c-fill" onsubmit="return confirm('Fill every gap from today on with whoever did that duty the week before? Nothing already on the rota changes.')"><?= csrf_field() ?>
     <input type="hidden" name="action" value="fill">
@@ -89,19 +112,18 @@ ob_start();
         $slot = $slots[$duty];
         $mine = $slot && (int) $slot['user_id'] === $uid;
         $gap = !$slot || $slot['user_id'] === null;
+        $swap = $gap && !$past ? swap_open_for($date, $duty) : null;
         ?>
     <div class="c-duty">
-      <div class="c-panel<?= $mine ? ' is-mine' : '' ?><?= $gap ? ' is-gap' : '' ?>">
+      <div class="c-panel<?= $mine ? ' is-mine' : '' ?><?= $gap ? ' is-gap' : '' ?><?= $swap ? ' is-cover' : '' ?>">
         <span class="c-panel-name"><span><?= h($label) ?> <span class="c-time"><?= h(duty_time($slot, $duty)) ?></span>
-          <span class="c-sub"><?= $gap ? 'Nobody yet' : ($mine ? 'You' : h($slot['user_name'])) ?><?= $slot && $slot['note'] !== '' ? ' · ' . h($slot['note']) : '' ?></span></span></span>
+          <span class="c-sub"><?= $swap ? 'Needs cover · ' . h(first_name((string) $swap['from_name'])) . ' can\'t make it' : ($gap ? 'Nobody yet' : ($mine ? 'You' : h($slot['user_name']))) ?><?= $slot && $slot['note'] !== '' ? ' · ' . h($slot['note']) : '' ?></span></span></span>
 <?php if (!$past && $gap): ?>
         <form method="post" class="c-panel-form"><?= csrf_field() ?>
           <input type="hidden" name="action" value="claim"><input type="hidden" name="date" value="<?= h($date) ?>"><input type="hidden" name="duty" value="<?= $duty ?>">
           <button class="c-panel-btn">Sign up</button></form>
 <?php elseif (!$past && $mine): ?>
-        <form method="post" class="c-panel-form" onsubmit="return confirm('Give this duty back? It will show as a gap for others to take.')"><?= csrf_field() ?>
-          <input type="hidden" name="action" value="drop"><input type="hidden" name="date" value="<?= h($date) ?>"><input type="hidden" name="duty" value="<?= $duty ?>">
-          <button class="c-panel-btn c-btn-quiet">Can't do it</button></form>
+        <a class="c-panel-btn c-btn-quiet" href="rota.php?from=<?= h($from) ?>&amp;cant=<?= h($date) ?>:<?= $duty ?>">Can't do it</a>
 <?php elseif (!$gap && $slot['user_phone'] !== '' && !$mine): ?>
         <a class="c-panel-btn c-btn-quiet" href="tel:<?= h(preg_replace('/\s+/', '', $slot['user_phone'])) ?>">Call</a>
 <?php endif; ?>

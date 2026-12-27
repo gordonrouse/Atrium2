@@ -36,3 +36,8 @@ function person(string $name, string $role = 'keyholder'): array
     [$id] = user_create(['name' => $name, 'role' => $role]);
     return user_get($id);
 }
+
+function last_of(array $list)
+{
+    return $list ? $list[count($list) - 1] : null;
+}

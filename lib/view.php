@@ -4,7 +4,7 @@
 
 declare(strict_types=1);
 
-const ATRIUM_ASSET_V = '3';
+const ATRIUM_ASSET_V = '4';
 
 function h(?string $s): string
 {
@@ -46,6 +46,7 @@ function render_page(string $title, string $body, array $opt = []): void
     if ($user !== null) {
         $tabs[] = ['home', 'index.php', 'Home', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z'];
         $tabs[] = ['rota', 'rota.php', 'Rota', 'M4 5h16v15H4zM4 9h16M9 3v4M15 3v4'];
+        $tabs[] = ['issues', 'issues.php', 'Problems', 'M12 3l10 18H2zM12 10v4M12 17.5h.01'];
         if (is_coordinator($user)) {
             $tabs[] = ['history', 'history.php', 'History', 'M12 7v5l3 2M3 12a9 9 0 1 0 3-6.7M3 4v4h4'];
         }
